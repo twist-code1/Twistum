@@ -11,14 +11,36 @@ type Props = {
 
 const estimateLocalInstallSize = (packages: SetupPayload['packages']) => {
   const fallbackWeights: Record<string, number> = {
-    apt: 120,
+    apt: 35,
     repository: 180,
     flatpak: 480,
     appimage: 260,
   };
 
+  const packageSizeHints: Record<string, number> = {
+    git: 35,
+    gh: 20,
+    python3: 80,
+    nodejs: 140,
+    golang: 250,
+    'default-jdk': 320,
+    'build-essential': 25,
+    docker: 180,
+    'docker.io': 180,
+    postgresql: 130,
+    'redis-server': 18,
+    sqlite3: 12,
+    neovim: 35,
+    vim: 20,
+    wine: 260,
+    gamemode: 10,
+    mangohud: 12,
+  };
+
   return packages.reduce((total, item) => {
-    return total + (fallbackWeights[item.source] ?? 160);
+    const sourceWeight = fallbackWeights[item.source] ?? 160;
+    const knownWeight = packageSizeHints[item.package] ?? packageSizeHints[item.name.toLowerCase()] ?? sourceWeight;
+    return total + knownWeight;
   }, 0);
 };
 

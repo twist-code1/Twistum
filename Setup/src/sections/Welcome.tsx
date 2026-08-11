@@ -1,4 +1,5 @@
 import Button from '../components/Button'
+import logo from '../assets/twistum-logo.png'
 import styles from './Welcome.module.css'
 
 type WelcomeProps = {
@@ -9,11 +10,12 @@ function Welcome({ onContinue }: WelcomeProps) {
   return (
     <main className={styles.shell}>
       <section className={styles.card} aria-labelledby="welcome-title">
+        <div className={styles.heroLogo} aria-hidden="true">
+          <img className={styles.logo} src={logo} alt="" />
+        </div>
+
         <div className={styles.topRow}>
-          <div className={styles.brandMark} aria-hidden="true">
-            <span />
-            <span />
-          </div>
+          <div className={styles.brandMark} />
           <p className={styles.meta}>Twistum setup</p>
         </div>
 

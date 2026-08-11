@@ -8,10 +8,11 @@
 
     /* Bundler mode */
     "module": "nodenext",
-    "allowImportingTsExtensions": true,
+    
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
-    "noEmit": true,
+    "noEmit": false,
+    "outDir": "./dist",
 
     /* Linting */
     "noUnusedLocals": true,
@@ -19,5 +20,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "main.ts"]
+  "include": ["vite.config.ts", "main.ts", "preload.ts"]
 }

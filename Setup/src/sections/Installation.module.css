@@ -131,7 +131,7 @@
 
 .footer {
   flex: 0 0 auto;
-  margin-top: auto;
+  margin-top: 18px;
   display: flex;
   justify-content: flex-start;
   gap: 12px;

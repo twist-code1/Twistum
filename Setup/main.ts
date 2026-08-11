@@ -10,24 +10,30 @@ const __dirname = path.dirname(__filename);
 type PackageItem = {
   package?: string;
   name?: string;
+  source?: string;
 };
 
 type InstallPayload = {
   packages?: PackageItem[];
 };
 
-function estimateAptPackageSizeMb(packageName: string): number {
-  const result = spawnSync('bash', ['-lc', `apt-cache show "${packageName.replace(/"/g, '\\"')}" 2>/dev/null | awk '/^Size:/ {print $2; exit}'`], {
-    encoding: 'utf8',
-  });
+function estimateAptPackageSizeMb(packageName: string): number | null {
+  const result = spawnSync(
+    'bash',
+    [
+      '-lc',
+      `apt-cache show "${packageName.replace(/"/g, '\\"')}" 2>/dev/null | awk '/^(Installed-Size|Size):/ {print $2; exit}'`,
+    ],
+    { encoding: 'utf8' },
+  );
 
   const raw = Number.parseInt((result.stdout ?? '').trim(), 10);
 
   if (Number.isFinite(raw) && raw > 0) {
-    return raw / 1024 / 1024;
+    return raw / 1024;
   }
 
-  return 120;
+  return null;
 }
 
 function estimateInstallSize(payload?: InstallPayload): number {
@@ -36,7 +42,7 @@ function estimateInstallSize(payload?: InstallPayload): number {
   }
 
   const fallbackWeights: Record<string, number> = {
-    apt: 120,
+    apt: 35,
     repository: 180,
     flatpak: 480,
     appimage: 260,
@@ -49,7 +55,8 @@ function estimateInstallSize(payload?: InstallPayload): number {
     const source = String((item as { source?: string }).source ?? 'apt').toLowerCase();
 
     if (source === 'apt' && packageName) {
-      totalMb += estimateAptPackageSizeMb(packageName);
+      const realSize = estimateAptPackageSizeMb(packageName);
+      totalMb += realSize ?? fallbackWeights.apt;
       continue;
     }
 
@@ -85,11 +92,17 @@ function getAptInstallCommand(packageNames: string[]) {
   }
 
   if (mode === 'pkexec') {
-    return { command: 'pkexec', args: ['apt-get', 'install', '-y', ...packageNames] };
+    return {
+      command: 'pkexec',
+      args: ['env', 'DEBIAN_FRONTEND=noninteractive', 'apt-get', 'install', '-y', ...packageNames],
+    };
   }
 
   if (mode === 'sudo') {
-    return { command: 'sudo', args: ['-n', 'apt-get', 'install', '-y', ...packageNames] };
+    return {
+      command: 'sudo',
+      args: ['-n', 'apt-get', 'install', '-y', ...packageNames],
+    };
   }
 
   return null;
