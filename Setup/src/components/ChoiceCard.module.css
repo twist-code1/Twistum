@@ -1,0 +1,46 @@
+.card {
+  min-height: 96px;
+  padding: 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: linear-gradient(180deg, rgba(17, 24, 39, 0.96), rgba(10, 15, 24, 0.92));
+  color: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(37, 99, 235, 0.2);
+  box-shadow: 0 12px 24px rgba(2, 6, 23, 0.24);
+}
+
+.card:focus-visible {
+  outline: 2px solid rgba(56, 189, 248, 0.45);
+  outline-offset: 3px;
+}
+
+.selected {
+  border-color: rgba(56, 189, 248, 0.32);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.98), rgba(17, 24, 39, 0.94));
+}
+
+.label {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--installer-text);
+}
+
+.copy {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #cbd5e1;
+}

@@ -1,0 +1,114 @@
+.shell {
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  padding: 0;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.card {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: clamp(18px, 3vw, 44px);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  gap: 0;
+  overflow: hidden;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--installer-muted);
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.description {
+  margin: 12px 0 0;
+  color: #cbd5e1;
+}
+
+.scrollArea {
+  flex: 1 1 auto;
+  overflow-y: scroll;
+  overflow-x: hidden;
+  padding-right: 12px;
+  margin-top: 20px;
+  min-height: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.panel {
+  padding: 16px 18px;
+  border-radius: 22px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(15, 23, 42, 0.64);
+}
+
+.panel h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  color: var(--installer-text);
+}
+
+.panel p {
+  margin: 0;
+  color: #cbd5e1;
+}
+
+.packageRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.packageRow:first-of-type {
+  border-top: 0;
+}
+
+.packageRow strong {
+  color: var(--installer-text);
+}
+
+.packageRow span {
+  color: var(--installer-muted);
+  font-size: 13px;
+}
+
+.footer {
+  flex: 0 0 auto;
+  margin-top: 20px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 0;
+  }
+
+  .card {
+    padding: 18px;
+    height: 100%;
+  }
+
+  .packageRow,
+  .footer {
+    flex-direction: column;
+  }
+}

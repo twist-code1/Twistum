@@ -1,0 +1,147 @@
+.shell {
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  padding: 0;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.card {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  position: relative;
+  z-index: 1;
+  padding: clamp(18px, 3vw, 44px);
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 24px;
+  overflow: hidden;
+}
+
+.header {
+  flex: 0 0 auto;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--installer-muted);
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.description {
+  margin: 12px 0 0;
+  color: #cbd5e1;
+  max-width: 60ch;
+}
+
+.scrollArea {
+  margin: 0;
+  flex: 1 1 auto;
+  overflow-y: scroll;
+  overflow-x: hidden;
+  padding-right: 12px;
+  min-height: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.categoryCard {
+  padding: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 22px;
+  background: rgba(15, 23, 42, 0.62);
+}
+
+.categoryCard h2 {
+  margin: 0 0 14px;
+  color: var(--installer-text);
+  font-size: 18px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(17, 24, 39, 0.82);
+  cursor: pointer;
+  color: inherit;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.item:hover {
+  transform: translateY(-1px);
+  border-color: rgba(37, 99, 235, 0.2);
+  box-shadow: 0 10px 22px rgba(2, 6, 23, 0.24);
+}
+
+.itemSelected {
+  border-color: rgba(37, 99, 235, 0.38);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.96), rgba(17, 24, 39, 0.9));
+}
+
+.itemName {
+  font-weight: 700;
+  color: var(--installer-text);
+}
+
+.itemDesc,
+.itemMeta {
+  color: var(--installer-muted);
+  font-size: 13px;
+}
+
+.itemMeta {
+  opacity: 0.9;
+}
+
+.footer {
+  flex: 0 0 auto;
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 0;
+  }
+
+  .card {
+    padding: 18px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .footer {
+    flex-direction: column;
+  }
+}
