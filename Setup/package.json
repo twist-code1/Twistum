@@ -6,10 +6,11 @@
   "main": "dist/main.js",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build:preload": "tsc -p tsconfig.preload.json",
+    "build": "tsc -b && npm run build:preload && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "electron:dev": "./scripts/dev-electron.sh",
+    "electron:dev": "bash ./scripts/dev-electron.sh",
     "electron:start": "electron ."
   },
   "dependencies": {

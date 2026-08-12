@@ -75,89 +75,96 @@ export default function Installation({ payload, onBack, onNext }: Props) {
   }, [payload]);
 
   useEffect(() => {
+    // progress is driven by main process via install-progress events
     if (!isInstalling) {
       setProgress(0);
       setCurrentPackage('Waiting for package list');
+    }
+  }, [installQueue, isInstalling]);
+
+  useEffect(() => {
+    const electronAPI = (window as Window & {
+      electronAPI?: {
+        onInstallLog: (callback: (log: string) => void) => () => void;
+      };
+    }).electronAPI;
+
+    if (!electronAPI?.onInstallLog) {
       return;
     }
 
-    const queue = installQueue.length > 0 ? installQueue : ['Preparing installation'];
-    let index = 0;
+    const unsubscribe = electronAPI.onInstallLog((log: string) => {
+      const nextLog = log.trimEnd();
+      setLogs((prev) => [...prev, `${nextLog}\n`]);
 
-    setCurrentPackage(queue[0]);
-
-    const timer = window.setInterval(() => {
-      index += 1;
-      const nextProgress = Math.min(100, Math.round((index / Math.max(queue.length, 1)) * 100));
-      setProgress(nextProgress);
-      setCurrentPackage(queue[Math.min(index, queue.length - 1)] ?? queue[queue.length - 1]);
-
-      if (index >= queue.length) {
-        window.clearInterval(timer);
+      if (nextLog.includes('Authorization mode:')) {
+        setCurrentPackage('Checking administrator rights');
       }
-    }, 700);
 
-    return () => window.clearInterval(timer);
-  }, [installQueue, isInstalling]);
+      if (nextLog.includes('No installation commands are available') || nextLog.includes('Error:')) {
+        setCurrentPackage('Installation failed');
+        setIsInstalling(false);
+      }
 
-  const simulateInstallation = () => {
-    const stages = [
-      'Preparing installation...\n',
-      'Resolving package dependencies...\n',
-      'Configuring system files...\n',
-      'Installation completed successfully.\n',
-    ];
-
-    let index = 0;
-
-    setLogs([]);
-
-    const tick = () => {
-      if (index >= stages.length) {
+      if (nextLog.includes('Installation completed successfully')) {
+        setCurrentPackage('Finalizing setup');
+        setProgress(100);
         setIsInstalling(false);
         onNext();
-        return;
+      }
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [onNext]);
+
+  useEffect(() => {
+    const electronAPI = (window as Window & {
+      electronAPI?: {
+        onInstallProgress?: (cb: (progress: { index: number; total: number; percent: number; description?: string }) => void) => () => void;
+      };
+    }).electronAPI;
+
+    if (!electronAPI?.onInstallProgress) {
+      return;
+    }
+
+    const unsubscribe = electronAPI.onInstallProgress((p) => {
+      setProgress(p.percent ?? 0);
+      if (p.description) {
+        setCurrentPackage(String(p.description));
       }
 
-      setLogs((prev) => [...prev, stages[index]]);
-      index += 1;
-      window.setTimeout(tick, 500);
-    };
+      if (p.percent >= 100) {
+        setIsInstalling(false);
+        onNext();
+      }
+    });
 
-    tick();
-  };
+    return () => unsubscribe();
+  }, [onNext]);
 
   const startInstallation = () => {
+    setLogs((prev) => [...prev, 'Starting installation...\n']);
     setIsInstalling(true);
 
     const electronAPI = (window as Window & {
       electronAPI?: {
         installPackages: (payload: SetupPayload) => void;
-        onInstallLog: (callback: (log: string) => void) => void;
       };
     }).electronAPI;
 
-    if (electronAPI) {
-      electronAPI.installPackages(payload);
-
-      electronAPI.onInstallLog((log: string) => {
-        const nextLog = log.trimEnd();
-        setLogs((prev) => [...prev, `${nextLog}\n`]);
-
-        if (nextLog.includes('Authorization mode:')) {
-          setCurrentPackage('Checking administrator rights');
-        }
-
-        if (nextLog.includes('Installation completed successfully')) {
-          setCurrentPackage('Finalizing setup');
-          setProgress(100);
-          setIsInstalling(false);
-          onNext();
-        }
-      });
-    } else {
-      simulateInstallation();
+    if (!electronAPI) {
+      setLogs((prev) => [...prev, 'Electron bridge unavailable, installation cannot proceed.\n']);
+      setCurrentPackage('Unable to access installation backend');
+      setProgress(0);
+      setIsInstalling(false);
+      return;
     }
+
+    setLogs((prev) => [...prev, 'Sending installPackages event to Electron.\n']);
+    electronAPI.installPackages(payload);
   };
 
   return (
