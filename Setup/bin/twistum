@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Minimal CLI stub for Twistum
+cmd=${1:-}
+case "$cmd" in
+  install)
+    echo "Launching GUI installer..."
+    exec /usr/bin/twistumsetup
+    ;;
+  update)
+    echo "Update command not implemented yet"
+    exit 0
+    ;;
+  doctor)
+    echo "Running diagnostics..."
+    # Placeholder: could call node scripts/doctor.js
+    exit 0
+    ;;
+  *)
+    echo "Twistum CLI\nUsage: twistum <install|update|doctor>"
+    exit 0
+    ;;
+esac

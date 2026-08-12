@@ -92,6 +92,15 @@ function getAdminMode(): 'root' | 'pkexec' | 'sudo' | null {
   return null;
 }
 
+function checkPkexecUsable(): boolean {
+  try {
+    const res = spawnSync('pkexec', ['--version'], { stdio: 'ignore' });
+    return res.status === 0 || res.status === null;
+  } catch (e) {
+    return false;
+  }
+}
+
 function findExecutable(name: string): string | null {
   const result = spawnSync('bash', ['-lc', `command -v ${name} 2>/dev/null`], {
     encoding: 'utf8',
@@ -234,6 +243,9 @@ function runInstallCommands(commands: InstallCommand[], event: IpcMainEvent, pay
   event.sender.send('install-log', `Authorization mode: ${mode ?? 'none'}\n`);
   if (mode === 'sudo') {
     event.sender.send('install-log', 'Note: sudo may prompt for a password which cannot be entered from this GUI. Consider running the app with elevated privileges or ensuring passwordless sudo.\n');
+  }
+  if (mode === 'pkexec' && !checkPkexecUsable()) {
+    event.sender.send('install-log', 'Warning: pkexec detected but appears unusable in this environment. The installer may fail to prompt for authorization.\n');
   }
 
   const runNext = (index: number) => {

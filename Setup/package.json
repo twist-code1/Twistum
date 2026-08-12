@@ -8,6 +8,7 @@
     "dev": "vite",
     "build:preload": "tsc -p tsconfig.preload.json",
     "build": "tsc -b && npm run build:preload && vite build",
+    "build:deb": "bash scripts/build-deb.sh",
     "lint": "oxlint",
     "preview": "vite preview",
     "electron:dev": "bash ./scripts/dev-electron.sh",
