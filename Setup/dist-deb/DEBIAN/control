@@ -1,0 +1,8 @@
+Package: twistumsetup
+Version: 0.0.0
+Section: utils
+Priority: optional
+Architecture: amd64
+Depends: bash, electron
+Maintainer: Twistum <noreply@example.com>
+Description: Twistum Setup - installer skeleton package

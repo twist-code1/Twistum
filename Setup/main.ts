@@ -270,12 +270,34 @@ function runInstallCommands(commands: InstallCommand[], event: IpcMainEvent, pay
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 
+    // Micro-progress within a command: compute start/end percents
+    const startPercent = Math.round((completedPackages / Math.max(totalPackages, 1)) * 100);
+    const endPercent = Math.round(((completedPackages + (commandSpec.packageCount ?? 1)) / Math.max(totalPackages, 1)) * 100);
+    let lastPercent = startPercent;
+    let chunkCount = 0;
+
     child.stdout.on('data', (data: Buffer | string) => {
-      event.sender.send('install-log', data.toString());
+      const text = data.toString();
+      event.sender.send('install-log', text);
+      // every chunk advances the progress a bit, capped to endPercent
+      chunkCount += 1;
+      const steps = 8; // number of micro steps between start and end
+      const step = Math.max(1, Math.floor((endPercent - startPercent) / steps));
+      const next = Math.min(endPercent, lastPercent + step);
+      if (next !== lastPercent) {
+        lastPercent = next;
+        event.sender.send('install-progress', {
+          index,
+          total: commands.length,
+          percent: next,
+          description: commandSpec.description,
+        });
+      }
     });
 
     child.stderr.on('data', (data: Buffer | string) => {
-      event.sender.send('install-log', `Error: ${data.toString()}`);
+      const text = data.toString();
+      event.sender.send('install-log', `Error: ${text}`);
     });
 
     child.on('close', (code) => {

@@ -8,6 +8,8 @@
     "dev": "vite",
     "build:preload": "tsc -p tsconfig.preload.json",
     "build": "tsc -b && npm run build:preload && vite build",
+    "dist": "electron-builder --linux",
+    "dist:appimage": "electron-builder --linux AppImage",
     "build:deb": "bash scripts/build-deb.sh",
     "lint": "oxlint",
     "preview": "vite preview",
@@ -32,6 +34,20 @@
     "oxlint": "^1.75.0",
     "typescript": "~6.0.2",
     "vite": "^8.2.0",
-    "wait-on": "^9.1.0"
+    "wait-on": "^9.1.0",
+    "electron-builder": "^24.7.0"
+  },
+  "build": {
+    "appId": "org.twistum.setup",
+    "productName": "Twistum Setup",
+    "files": [
+      "dist/**/*",
+      "package.json",
+      "bin/**"
+    ],
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "category": "Settings"
+    }
   }
 }
