@@ -73,6 +73,7 @@
   margin-top: auto;
   display: flex;
   justify-content: flex-start;
+  gap: 12px;
 }
 
 @media (max-width: 640px) {

@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build:preload": "tsc -p tsconfig.preload.json",
-    "build": "tsc -b && npm run build:preload && vite build",
+    "build": "vite build && tsc -b --force && npm run build:preload",
     "dist": "electron-builder --linux",
     "dist:appimage": "electron-builder --linux AppImage",
     "build:deb": "bash scripts/build-deb.sh",

@@ -3,9 +3,10 @@ import styles from './Completion.module.css'
 
 type CompletionProps = {
   onRestart: () => void
+  onExit: () => void
 }
 
-function Completion({ onRestart }: CompletionProps) {
+function Completion({ onRestart, onExit }: CompletionProps) {
   return (
     <main className={styles.shell}>
       <section className={styles.card} aria-labelledby="completion-title">
@@ -23,6 +24,7 @@ function Completion({ onRestart }: CompletionProps) {
 
         <div className={styles.footer}>
           <Button onClick={onRestart}>Run again</Button>
+          <Button onClick={onExit}>Exit</Button>
         </div>
       </section>
     </main>

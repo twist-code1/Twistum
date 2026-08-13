@@ -94,30 +94,13 @@ export default function Installation({ payload, onBack, onNext }: Props) {
     }
 
     const unsubscribe = electronAPI.onInstallLog((log: string) => {
-      const nextLog = log.trimEnd();
-      setLogs((prev) => [...prev, `${nextLog}\n`]);
-
-      if (nextLog.includes('Authorization mode:')) {
-        setCurrentPackage('Checking administrator rights');
-      }
-
-      if (nextLog.includes('No installation commands are available') || nextLog.includes('Error:')) {
-        setCurrentPackage('Installation failed');
-        setIsInstalling(false);
-      }
-
-      if (nextLog.includes('Installation completed successfully')) {
-        setCurrentPackage('Finalizing setup');
-        setProgress(100);
-        setIsInstalling(false);
-        onNext();
-      }
+      setLogs((prev) => [...prev, `${log.trimEnd()}\n`]);
     });
 
     return () => {
       unsubscribe();
     };
-  }, [onNext]);
+  }, []);
 
   useEffect(() => {
     const electronAPI = (window as Window & {
@@ -132,13 +115,44 @@ export default function Installation({ payload, onBack, onNext }: Props) {
 
     const unsubscribe = electronAPI.onInstallProgress((p) => {
       setProgress(p.percent ?? 0);
-      if (p.description) {
-        setCurrentPackage(String(p.description));
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Installation state is driven by the structured install-status channel
+  // (running / success / failed), not by parsing log text.
+  useEffect(() => {
+    const electronAPI = (window as Window & {
+      electronAPI?: {
+        onInstallStatus?: (cb: (status: { state: 'waiting' | 'running' | 'success' | 'failed'; message?: string }) => void) => () => void;
+      };
+    }).electronAPI;
+
+    if (!electronAPI?.onInstallStatus) {
+      return;
+    }
+
+    const unsubscribe = electronAPI.onInstallStatus((status) => {
+      if (status.state === 'running') {
+        setIsInstalling(true);
+        if (status.message) {
+          setCurrentPackage(status.message);
+        }
+        return;
       }
 
-      if (p.percent >= 100) {
+      if (status.state === 'success') {
+        setCurrentPackage('Finalizing setup');
+        setProgress(100);
         setIsInstalling(false);
         onNext();
+        return;
+      }
+
+      if (status.state === 'failed') {
+        setCurrentPackage(status.message ?? 'Installation failed');
+        setIsInstalling(false);
       }
     });
 

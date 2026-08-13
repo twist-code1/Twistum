@@ -3,8 +3,10 @@ import { useOnboarding } from '../hooks/useOnboarding'
 import type { SetupPayload } from '../data/setupPayload'
 import { buildSetupPayload } from '../data/setupPayload'
 import { getPackageById } from '../data/setupCatalog'
+import { persistSetupData } from '../lib/setupStore'
 import Installation from './Installation'
 import ProfileSelection from './ProfileSelection'
+import RegionSettings from './RegionSettings'
 import SetupCustomize from './SetupCustomize'
 import Summary from './Summary'
 import Welcome from './Welcome'
@@ -18,9 +20,34 @@ export default function OnboardingSection() {
     settings: {},
   })
 
+  const handleExit = () => {
+    const electronAPI = (window as Window & { electronAPI?: { quitApp?: () => void } }).electronAPI
+    if (electronAPI?.quitApp) {
+      electronAPI.quitApp()
+    }
+  }
+
   if (step === 0) return <Welcome onContinue={next} />
 
   if (step === 1) {
+    return (
+      <RegionSettings
+        settings={setupPayload.settings}
+        onChange={(settings) => {
+          const updated = buildSetupPayload({
+            ...setupPayload,
+            settings,
+          })
+          setSetupPayload(updated)
+          persistSetupData(updated)
+        }}
+        onBack={back}
+        onNext={next}
+      />
+    )
+  }
+
+  if (step === 2) {
     return (
       <ProfileSelection
         onBack={back}
@@ -30,7 +57,6 @@ export default function OnboardingSection() {
               ...current,
               profiles,
               packages: [],
-              settings: {},
             }),
           )
           next()
@@ -39,7 +65,7 @@ export default function OnboardingSection() {
     )
   }
 
-  if (step === 2) {
+  if (step === 3) {
     return (
       <SetupCustomize
         profiles={setupPayload.profiles}
@@ -67,7 +93,7 @@ export default function OnboardingSection() {
     )
   }
 
-  if (step === 3) {
+  if (step === 4) {
     return (
       <Summary
         payload={setupPayload}
@@ -77,9 +103,9 @@ export default function OnboardingSection() {
     )
   }
 
-  if (step === 4) {
+  if (step === 5) {
     return <Installation payload={setupPayload} onBack={back} onNext={next} />
   }
 
-  return <Completion onRestart={reset} />
+  return <Completion onRestart={reset} onExit={handleExit} />
 }

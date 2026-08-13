@@ -11,8 +11,9 @@ mkdir -p "$OUTDIR/usr/bin"
 mkdir -p "$OUTDIR/usr/share/applications"
 mkdir -p "$OUTDIR/usr/share/icons/hicolor/512x512/apps"
 
-# Copy application files (dist) and package.json so electron can find main
-cp -r "$ROOT/dist"/* "$OUTDIR/usr/share/$PKG/" || true
+# Copy application files (dist as a subdirectory) and package.json so that
+# electron resolves "main": "dist/main.js" and the renderer lives next to it.
+cp -r "$ROOT/dist" "$OUTDIR/usr/share/$PKG/" || true
 cp "$ROOT/package.json" "$OUTDIR/usr/share/$PKG/" || true
 
 # Copy icon if available
