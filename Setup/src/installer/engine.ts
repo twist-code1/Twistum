@@ -184,15 +184,24 @@ function getFlatpakInstallCommand(packageNames: string[]): InstallCommand | null
     };
   }
 
+  // Install each package individually so one failing package (e.g. a broken
+  // apply_extra step) does not block the others from being installed; the
+  // step still fails overall, but the remaining packages stay installed and
+  // are skipped on a retry.
+  const loop = packageNames
+    .map((pkg) => `flatpak install -y $SCOPE flathub ${pkg} || { echo "Failed to install flatpak package: ${pkg}" >&2; exit 1; }`)
+    .join('\n');
+
   const script = [
     'set -e',
     'if [ "$(id -u)" = "0" ]; then',
     '  flatpak remote-add --if-not-exists --system flathub https://flathub.org/repo/flathub.flatpakrepo',
-    `  flatpak install -y --system flathub ${packageNames.join(' ')}`,
+    '  SCOPE=--system',
     'else',
     '  flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo',
-    `  flatpak install -y --user flathub ${packageNames.join(' ')}`,
+    '  SCOPE=--user',
     'fi',
+    loop,
   ].join('\n');
 
   return {
@@ -397,7 +406,9 @@ const repositorySpecs: Record<string, RepositorySpec> = {
     keyringName: 'microsoft',
     listName: 'microsoft-prod',
     keyUrl: 'https://packages.microsoft.com/keys/microsoft.asc',
-    repoUrl: 'https://packages.microsoft.com/debian/__VERSION_ID__/prod',
+    // __DISTRO__ expands to the /etc/os-release ID (debian|ubuntu): the
+    // Microsoft repo uses a different path prefix per distro.
+    repoUrl: 'https://packages.microsoft.com/__DISTRO__/__VERSION_ID__/prod',
     suite: '__CODENAME__',
     components: ['main'],
   },
@@ -413,19 +424,23 @@ const repositorySpecs: Record<string, RepositorySpec> = {
 
 function buildRepositoryInstallCommands(packageNames: string[]): InstallCommand[] | null {
   const commands: InstallCommand[] = [];
-  const plainApt: string[] = [];
+  // Every repository package must also be installed via apt after its
+  // repository (or the distro's own repos) has been configured; otherwise
+  // only the repo config would be written and the package silently skipped.
+  const toInstall: string[] = [];
 
   for (const name of packageNames) {
     const spec = repositorySpecs[name];
 
     if (!spec) {
-      plainApt.push(name);
+      toInstall.push(name);
       continue;
     }
 
     const repoUrl = spec.repoUrl
       .replaceAll('__CODENAME__', '${CODENAME}')
-      .replaceAll('__VERSION_ID__', '${VERSION_ID}');
+      .replaceAll('__VERSION_ID__', '${VERSION_ID}')
+      .replaceAll('__DISTRO__', '${DISTRO}');
     const suite = spec.suite === '__CODENAME__' ? '${CODENAME}' : spec.suite;
     const keyringPath = `/usr/share/keyrings/${spec.keyringName}-archive-keyring.gpg`;
 
@@ -433,6 +448,7 @@ function buildRepositoryInstallCommands(packageNames: string[]): InstallCommand[
       'set -e',
       `CODENAME=$(grep -E '^VERSION_CODENAME=' /etc/os-release | cut -d= -f2 | tr -d '"')`,
       `VERSION_ID=$(grep -E '^VERSION_ID=' /etc/os-release | cut -d= -f2 | tr -d '"')`,
+      `DISTRO=$(grep -E '^ID=' /etc/os-release | cut -d= -f2 | tr -d '"')`,
       `[ -n "$CODENAME" ] || { echo "Could not detect Debian codename from /etc/os-release"; exit 1; }`,
       `echo "Adding repository: ${name}"`,
       `curl -fsSL "${spec.keyUrl}" | gpg --batch --no-tty --yes --dearmor -o "${keyringPath}"`,
@@ -451,19 +467,22 @@ function buildRepositoryInstallCommands(packageNames: string[]): InstallCommand[
       args: priv.args,
       packageCount: 0,
     });
+
+    toInstall.push(name);
   }
 
-  if (plainApt.length > 0) {
-    const aptCommand = getAptInstallCommand(plainApt);
+  if (toInstall.length > 0) {
+    const aptCommand = getAptInstallCommand(toInstall);
     if (!aptCommand) {
       return null;
     }
 
+    const hasRepos = toInstall.some((name) => Boolean(repositorySpecs[name]));
     commands.push({
-      description: 'apt-get install (repository packages without repository config)',
+      description: hasRepos ? 'apt-get install (repository packages)' : 'apt-get install (repository packages without repository config)',
       command: aptCommand.command,
       args: aptCommand.args,
-      packageCount: plainApt.length,
+      packageCount: toInstall.length,
     });
   }
 

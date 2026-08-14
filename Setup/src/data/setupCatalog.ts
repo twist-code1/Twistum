@@ -85,7 +85,7 @@ export const setupCategories: SetupCategory[] = [
       { id: 'go', name: 'Go', description: 'Fast compiled language for backend work.', source: 'apt', package: 'golang', profiles: ['Development'] },
       { id: 'java', name: 'Java', description: 'JDK for Java development.', source: 'apt', package: 'default-jdk', profiles: ['Development'] },
       { id: 'cpp', name: 'C/C++', description: 'Native toolchain support.', source: 'apt', package: 'build-essential', profiles: ['Development'] },
-      { id: 'dotnet-sdk', name: '.NET', description: '.NET SDK for development.', source: 'repository', package: 'dotnet-sdk', profiles: ['Development'] },
+      { id: 'dotnet-sdk', name: '.NET', description: '.NET SDK for development.', source: 'repository', package: 'dotnet-sdk-10.0', profiles: ['Development'] },
     ],
   },
   {
