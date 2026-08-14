@@ -66,7 +66,7 @@ export const setupCategories: SetupCategory[] = [
     packages: [
       { id: 'git', name: 'Git', description: 'Version control system.', source: 'apt', package: 'git', profiles: ['Development'] },
       { id: 'github-cli', name: 'GitHub CLI', description: 'GitHub workflows from the terminal.', source: 'apt', package: 'gh', profiles: ['Development'] },
-      { id: 'gitlab-cli', name: 'GitLab CLI', description: 'GitLab terminal workflows.', source: 'repository', package: 'glab', profiles: ['Development'] },
+      { id: 'gitlab-cli', name: 'GitLab CLI', description: 'GitLab terminal workflows.', source: 'apt', package: 'glab', profiles: ['Development'] },
       { id: 'make', name: 'Make', description: 'Build automation utility.', source: 'apt', package: 'make', profiles: ['Development'] },
       { id: 'cmake', name: 'CMake', description: 'Build system generator.', source: 'apt', package: 'cmake', profiles: ['Development'] },
       { id: 'gcc', name: 'GCC', description: 'GNU compiler collection.', source: 'apt', package: 'gcc', profiles: ['Development'] },

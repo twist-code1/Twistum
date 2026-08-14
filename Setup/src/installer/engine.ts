@@ -393,14 +393,6 @@ type RepositorySpec = {
 };
 
 const repositorySpecs: Record<string, RepositorySpec> = {
-  glab: {
-    keyringName: 'gitlab-gitlab-cli',
-    listName: 'gitlab-gitlab-cli',
-    keyUrl: 'https://packages.gitlab.com/gitlab/gitlab-cli/gpgkey',
-    repoUrl: 'https://packages.gitlab.com/gitlab/gitlab-cli/debian/',
-    suite: '__CODENAME__',
-    components: ['main'],
-  },
   'dotnet-sdk': {
     keyringName: 'microsoft',
     listName: 'microsoft-prod',
