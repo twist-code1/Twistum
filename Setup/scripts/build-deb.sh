@@ -34,8 +34,9 @@ Type=Application
 Categories=System;Settings;
 EOF
 
-# Simple launcher (calls electron with the app folder)
-cat > "$OUTDIR/usr/bin/$PKG" <<'EOF'
+# Simple launcher (calls electron with the app folder). Unquoted heredoc
+# so $PKG expands to the real package name.
+cat > "$OUTDIR/usr/bin/$PKG" <<EOF
 #!/usr/bin/env bash
 exec electron "/usr/share/$PKG"
 EOF
