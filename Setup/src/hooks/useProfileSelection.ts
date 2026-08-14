@@ -1,9 +1,16 @@
 import { useState } from 'react'
 import type { OnboardingOption } from '../data/onboarding'
+import { onboardingOptions } from '../data/onboarding'
 import { persistPackagesData } from '../lib/packages'
 
-export function useProfileSelection() {
-  const [selected, setSelected] = useState<OnboardingOption[]>([])
+const validOptionKeys = new Set<string>(onboardingOptions.map((option) => option.key))
+
+function filterValidProfiles(profiles: string[]): OnboardingOption[] {
+  return profiles.filter((profile): profile is OnboardingOption => validOptionKeys.has(profile))
+}
+
+export function useProfileSelection(initialProfiles: string[] = []) {
+  const [selected, setSelected] = useState<OnboardingOption[]>(() => filterValidProfiles(initialProfiles))
   const [saved, setSaved] = useState(false)
   const [warning, setWarning] = useState('')
 

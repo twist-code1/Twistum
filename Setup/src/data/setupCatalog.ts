@@ -81,7 +81,7 @@ export const setupCategories: SetupCategory[] = [
     packages: [
       { id: 'nodejs', name: 'Node.js', description: 'JavaScript runtime for modern tooling.', source: 'apt', package: 'nodejs', profiles: ['Development'] },
       { id: 'python', name: 'Python', description: 'General-purpose language and scripting.', source: 'apt', package: 'python3', profiles: ['Development', 'Study'] },
-      { id: 'rust', name: 'Rust', description: 'Systems language with cargo tooling.', source: 'repository', package: 'rustup', profiles: ['Development'] },
+      { id: 'rust', name: 'Rust', description: 'Systems language with cargo tooling.', source: 'apt', package: 'rustup', profiles: ['Development'] },
       { id: 'go', name: 'Go', description: 'Fast compiled language for backend work.', source: 'apt', package: 'golang', profiles: ['Development'] },
       { id: 'java', name: 'Java', description: 'JDK for Java development.', source: 'apt', package: 'default-jdk', profiles: ['Development'] },
       { id: 'cpp', name: 'C/C++', description: 'Native toolchain support.', source: 'apt', package: 'build-essential', profiles: ['Development'] },
@@ -115,7 +115,6 @@ export const setupCategories: SetupCategory[] = [
       { id: 'lutris', name: 'Lutris', description: 'Game manager for Linux.', source: 'flatpak', package: 'net.lutris.Lutris', profiles: ['Gaming'] },
       { id: 'bottles', name: 'Bottles', description: 'Run Windows apps and games with Wine.', source: 'flatpak', package: 'com.usebottles.bottles', profiles: ['Gaming'] },
       { id: 'wine', name: 'Wine', description: 'Compatibility layer for Windows software.', source: 'apt', package: 'wine', profiles: ['Gaming'] },
-      { id: 'proton', name: 'Proton', description: 'Compatibility layer for Windows games.', source: 'repository', package: 'proton-ge', profiles: ['Gaming'] },
       { id: 'gamemode', name: 'GameMode', description: 'Optimizes performance for games.', source: 'apt', package: 'gamemode', profiles: ['Gaming'] },
       { id: 'mangohud', name: 'MangoHud', description: 'Performance overlay for games.', source: 'apt', package: 'mangohud', profiles: ['Gaming'] },
     ],

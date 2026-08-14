@@ -1,34 +1,112 @@
-# React + TypeScript + Vite
+# Twistum Setup
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+First-boot system setup wizard for Twistum OS. A desktop installer that walks the
+user through region/language settings, use-case profiles, and software selection,
+then applies the choices to the system.
 
-Currently, two official plugins are available:
+Built with Electron + React + TypeScript + Vite.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Wizard flow
 
-## React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```
+Welcome → Region & Language → Profile → Setup / Customize → Summary → Installation → Completion
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+- **Region & Language** — language, region, and timezone. Applied to the system at
+  install time (see below).
+- **Profile** — Development / Gaming / Study / General. Prefills package suggestions.
+- **Setup / Customize** — pick the components to install; profiles only prefill,
+  the user stays in control.
+- **Installation** — runs the install steps with a live progress bar and a terminal
+  log, then records the completed state.
+
+## What the installer actually does
+
+1. **Applies system settings** (when chosen):
+   - timezone via `timedatectl set-timezone` (fallback: `/etc/timezone` + `/etc/localtime` symlink),
+   - locale: enables the entry in `/etc/locale.gen`, runs `locale-gen`, then
+     `update-locale LANG=…`.
+2. **Installs packages** from different sources:
+   - `apt` — plain `apt-get install`,
+   - `repository` — adds a third-party apt repository first (GitLab CLI, .NET SDK,
+     Syncthing), then installs,
+   - `flatpak` — ensures the Flathub remote, then `flatpak install` (system-wide
+     when running with root, user-scope otherwise),
+   - `appimage` — downloads and installs AppImages (Obsidian, JetBrains Toolbox).
+
+Privileges are detected automatically: root → run directly, `pkexec` → prompt via
+PolicyKit, `sudo` → prompt via sudo.
+
+## Development
+
+Requirements: Node.js 20+, npm.
+
+```bash
+npm install
+npm run electron:dev     # Vite + TypeScript watchers + Electron with HMR
+npm run dev              # renderer only (Vite dev server)
+```
+
+## Build & package
+
+```bash
+npm run build            # renderer (Vite) + main/preload (tsc)
+npm run lint             # oxlint
+npm run build:deb        # custom .deb via scripts/build-deb.sh (uses system electron)
+npm run dist             # electron-builder: AppImage + deb (bundles electron)
+```
+
+The custom `build:deb` script produces a deb that depends on the system `electron`
+package and is meant for the Twistum OS image; it also installs an
+`/etc/xdg/autostart` entry so the wizard launches on the first login.
+
+## CLI
+
+The `bin/twistum` stub is installed to `/usr/bin/twistum`:
+
+```bash
+twistum install   # launch the GUI installer
+twistum update    # not implemented yet
+twistum doctor    # diagnostics (placeholder)
+```
+
+## Persisted state
+
+- The completed setup is written to `setup-data.json` + a `setup-complete` marker:
+  - system-wide in `/var/lib/twistum/`,
+  - per-user in the Electron `appData` directory (written without extra privileges).
+- The app exits immediately at startup if setup is already complete, so the
+  autostart entry never shows the wizard again.
+- Renderer progress is snapshotted to `localStorage` (`twistum-setup-data`) and is
+  restored on the next launch; restored data is validated against the current
+  catalog, so stale or unknown entries are dropped.
+
+### Environment variables (development/testing)
+
+| Variable | Effect |
+| --- | --- |
+| `TWISTUM_SETUP_STATE_DIR` | Override the system state dir (e.g. a temp dir). |
+| `TWISTUM_SETUP_FORCE` | Run the wizard even if setup is already complete. |
+| `VITE_DEV_SERVER_URL` | Point Electron at a running Vite dev server. |
+
+## Project structure
+
+```
+main.ts                    Electron main: install engine, privilege handling, IPC
+preload.ts                 contextBridge API exposed as window.electronAPI
+src/sections/              one component per wizard step
+src/data/setupCatalog.ts   package catalog (id, source, apt/flatpak name, profiles)
+src/data/regions.ts        languages, regions, timezones
+src/data/onboarding.ts     profile options
+src/lib/setupStore.ts      localStorage persistence + validation
+src/lib/packages.ts        profile selection persistence (legacy key)
+src/hooks/                 wizard step + profile selection state
+scripts/build-deb.sh       custom deb packaging
+```
+
+## Known limitations
+
+- `twistum update` and `twistum doctor` in the CLI are placeholders.
+- Package size estimates are fallback heuristics per source.
+- The deb depends on a system-installed `electron`; the electron-builder `dist`
+  target bundles its own runtime instead.

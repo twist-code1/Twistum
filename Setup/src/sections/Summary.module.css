@@ -68,6 +68,11 @@
   color: #cbd5e1;
 }
 
+.emptyNotice {
+  font-size: 13px;
+  color: var(--installer-muted);
+}
+
 .packageRow {
   display: flex;
   justify-content: space-between;

@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useOnboarding } from '../hooks/useOnboarding'
 import type { SetupPayload } from '../data/setupPayload'
 import { buildSetupPayload } from '../data/setupPayload'
 import { getPackageById } from '../data/setupCatalog'
-import { persistSetupData } from '../lib/setupStore'
+import { loadSetupData, persistSetupData } from '../lib/setupStore'
 import Installation from './Installation'
 import ProfileSelection from './ProfileSelection'
 import RegionSettings from './RegionSettings'
@@ -14,11 +14,20 @@ import Completion from './Completion'
 
 export default function OnboardingSection() {
   const { step, next, back, reset } = useOnboarding()
-  const [setupPayload, setSetupPayload] = useState<SetupPayload>({
-    profiles: [],
-    packages: [],
-    settings: {},
-  })
+  const [setupPayload, setSetupPayload] = useState<SetupPayload>(
+    () =>
+      loadSetupData() ?? {
+        profiles: [],
+        packages: [],
+        settings: {},
+      },
+  )
+
+  // Keep the persisted snapshot in sync with every change. Runs on mount too,
+  // which just writes back the sanitized/hydrated payload.
+  useEffect(() => {
+    persistSetupData(setupPayload)
+  }, [setupPayload])
 
   const handleExit = () => {
     const electronAPI = (window as Window & { electronAPI?: { quitApp?: () => void } }).electronAPI
@@ -50,15 +59,27 @@ export default function OnboardingSection() {
   if (step === 2) {
     return (
       <ProfileSelection
+        initialProfiles={setupPayload.profiles}
         onBack={back}
         onContinue={(profiles) => {
-          setSetupPayload((current) =>
-            buildSetupPayload({
+          setSetupPayload((current) => {
+            // Keep previously picked packages when the profile set is unchanged
+            // (e.g. resuming a saved session); otherwise start from a clean slate.
+            const sameProfiles =
+              current.profiles.length === profiles.length &&
+              profiles.every((profile) => current.profiles.includes(profile))
+
+            const allowedProfiles = new Set(profiles)
+            const packages = sameProfiles
+              ? current.packages.filter((item) => item.profiles.some((profile) => allowedProfiles.has(profile)))
+              : []
+
+            return buildSetupPayload({
               ...current,
               profiles,
-              packages: [],
-            }),
-          )
+              packages,
+            })
+          })
           next()
         }}
       />

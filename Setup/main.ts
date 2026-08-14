@@ -168,13 +168,34 @@ function getFlatpakInstallCommand(packageNames: string[]): InstallCommand | null
 
   const flatpakPath = spawnSync('bash', ['-lc', 'command -v flatpak'], { encoding: 'utf8' }).stdout?.trim();
   if (!flatpakPath) {
-    return null;
+    // Do not abort the whole install: apt steps have already run by the time
+    // this command is reached. Fail just this step with a clear message.
+    return {
+      description: 'flatpak install (flatpak not found)',
+      command: 'bash',
+      args: [
+        '-lc',
+        'echo "flatpak is not installed. Install the flatpak package first (e.g. apt install flatpak), then retry." >&2; exit 1',
+      ],
+      packageCount: packageNames.length,
+    };
   }
+
+  const script = [
+    'set -e',
+    'if [ "$(id -u)" = "0" ]; then',
+    '  flatpak remote-add --if-not-exists --system flathub https://flathub.org/repo/flathub.flatpakrepo',
+    `  flatpak install -y --system flathub ${packageNames.join(' ')}`,
+    'else',
+    '  flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo',
+    `  flatpak install -y --user flathub ${packageNames.join(' ')}`,
+    'fi',
+  ].join('\n');
 
   return {
     description: 'flatpak install',
-    command: 'flatpak',
-    args: ['install', '-y', 'flathub', ...packageNames],
+    command: 'bash',
+    args: ['-lc', script],
     packageCount: packageNames.length,
   };
 }
@@ -437,9 +458,69 @@ function buildRepositoryInstallCommands(packageNames: string[]): InstallCommand[
   return commands;
 }
 
+// ---------- System settings (language / timezone) ----------
+
+function buildSettingsCommands(settings?: Record<string, string>): InstallCommand[] {
+  const commands: InstallCommand[] = [];
+
+  const timezone = settings?.timezone;
+  if (timezone) {
+    const script = [
+      'set -e',
+      `TZ=${JSON.stringify(timezone)}`,
+      'if command -v timedatectl >/dev/null 2>&1; then',
+      '  timedatectl set-timezone "$TZ"',
+      'else',
+      '  printf \'%s\\n\' "$TZ" > /etc/timezone',
+      '  ln -sf "/usr/share/zoneinfo/$TZ" /etc/localtime',
+      'fi',
+    ].join('\n');
+
+    const priv = getPrivilegedCommand('bash', ['-lc', script]);
+    if (priv) {
+      commands.push({ description: `apply timezone (${timezone})`, command: priv.command, args: priv.args, packageCount: 0 });
+    }
+  }
+
+  const language = settings?.language;
+  if (language) {
+    const script = [
+      'set -e',
+      `LOCALE=${JSON.stringify(language)}`,
+      'GEN=/etc/locale.gen',
+      'if [ -f "$GEN" ]; then',
+      '  if ! grep -qE "^${LOCALE}[[:space:]]" "$GEN"; then',
+      '    if grep -qE "^# ${LOCALE}[[:space:]]" "$GEN"; then',
+      '      sed -i -E "s/^# ${LOCALE}[[:space:]]/${LOCALE} /" "$GEN"',
+      '    else',
+      '      printf \'%s UTF-8\\n\' "$LOCALE" >> "$GEN"',
+      '    fi',
+      '  fi',
+      '  if command -v locale-gen >/dev/null 2>&1; then',
+      '    locale-gen "$LOCALE"',
+      '  fi',
+      'fi',
+      'if command -v update-locale >/dev/null 2>&1; then',
+      '  update-locale LANG="$LOCALE"',
+      'else',
+      '  printf \'LANG=%s\\n\' "$LOCALE" > /etc/default/locale',
+      'fi',
+    ].join('\n');
+
+    const priv = getPrivilegedCommand('bash', ['-lc', script]);
+    if (priv) {
+      commands.push({ description: `apply locale (${language})`, command: priv.command, args: priv.args, packageCount: 0 });
+    }
+  }
+
+  return commands;
+}
+
 function buildInstallCommands(payload?: InstallPayload): InstallCommand[] | null {
+  const commands: InstallCommand[] = buildSettingsCommands(payload?.settings);
+
   if (!payload || !Array.isArray(payload.packages) || payload.packages.length === 0) {
-    return null;
+    return commands.length > 0 ? commands : null;
   }
 
   const aptPackages: string[] = [];
@@ -477,8 +558,6 @@ function buildInstallCommands(payload?: InstallPayload): InstallCommand[] | null
 
     unsupportedPackages.push(packageName);
   }
-
-  const commands: InstallCommand[] = [];
 
   if (aptPackages.length > 0) {
     const aptCommand = getAptInstallCommand(aptPackages);
@@ -810,17 +889,21 @@ app.on('window-all-closed', () => {
 
 ipcMain.on('install-packages', (event: IpcMainEvent, payload?: InstallPayload) => {
   console.log('install-packages payload:', JSON.stringify(payload, null, 2));
-  if (!payload || !Array.isArray(payload.packages) || payload.packages.length === 0) {
-    event.sender.send('install-log', 'Error: The package list is empty or corrupted.\n');
-    sendInstallStatus(event, { state: 'failed', message: 'The package list is empty or corrupted.' });
+
+  const hasPackages = Array.isArray(payload?.packages) && payload.packages.length > 0;
+  const hasSettings = !!payload?.settings && Object.keys(payload.settings).length > 0;
+
+  if (!hasPackages && !hasSettings) {
+    event.sender.send('install-log', 'Error: The package list and settings are empty or corrupted.\n');
+    sendInstallStatus(event, { state: 'failed', message: 'The package list and settings are empty or corrupted.' });
     return;
   }
 
-  const packageNames = payload.packages
+  const packageNames = (payload?.packages ?? [])
     .map((item) => item.package ?? item.name)
     .filter((name): name is string => typeof name === 'string' && name.trim().length > 0);
 
-  if (packageNames.length === 0) {
+  if (hasPackages && packageNames.length === 0) {
     event.sender.send('install-log', 'Error: No valid package names found in the request.\n');
     sendInstallStatus(event, { state: 'failed', message: 'No valid package names found in the request.' });
     return;
@@ -828,7 +911,7 @@ ipcMain.on('install-packages', (event: IpcMainEvent, payload?: InstallPayload) =
 
   const commands = buildInstallCommands(payload);
 
-  if (!commands) {
+  if (!commands || commands.length === 0) {
     event.sender.send('install-log', 'Error: no installer commands could be built for the selected packages.\n');
     sendInstallStatus(event, { state: 'failed', message: 'No installer commands could be built for the selected packages.' });
     return;

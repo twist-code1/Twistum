@@ -10,6 +10,7 @@ mkdir -p "$OUTDIR/usr/share/$PKG"
 mkdir -p "$OUTDIR/usr/bin"
 mkdir -p "$OUTDIR/usr/share/applications"
 mkdir -p "$OUTDIR/usr/share/icons/hicolor/512x512/apps"
+mkdir -p "$OUTDIR/etc/xdg/autostart"
 
 # Copy application files (dist as a subdirectory) and package.json so that
 # electron resolves "main": "dist/main.js" and the renderer lives next to it.
@@ -39,6 +40,20 @@ cat > "$OUTDIR/usr/bin/$PKG" <<'EOF'
 exec electron "/usr/share/$PKG"
 EOF
 chmod +x "$OUTDIR/usr/bin/$PKG"
+
+# Auto-start the wizard on first login: the app exits immediately once the
+# setup marker (/var/lib/twistum/setup-complete or the per-user marker) exists,
+# so completed systems never see the window again.
+cat > "$OUTDIR/etc/xdg/autostart/twistumsetup.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Twistum Setup
+Comment=Complete the initial system setup
+Exec=/usr/bin/twistumsetup
+Icon=twistum-logo
+Terminal=false
+X-GNOME-Autostart-enabled=true
+EOF
 
 # Postinst script: update icon cache (best-effort)
 cat > "$OUTDIR/DEBIAN/postinst" <<'EOF'

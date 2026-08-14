@@ -44,12 +44,18 @@ function Summary({ payload, onBack, onNext }: Props) {
           </div>
           <div className={styles.panel}>
             <h2>Packages</h2>
-            {items.map((item) => (
-              <div key={item.id} className={styles.packageRow}>
-                <strong>{item.name}</strong>
-                <span>{item.source} · {item.package}</span>
-              </div>
-            ))}
+            {items.length > 0 ? (
+              items.map((item) => (
+                <div key={item.id} className={styles.packageRow}>
+                  <strong>{item.name}</strong>
+                  <span>{item.source} · {item.package}</span>
+                </div>
+              ))
+            ) : (
+              <p className={styles.emptyNotice}>
+                No components selected — only the system settings above will be applied.
+              </p>
+            )}
           </div>
         </div>
         <div className={styles.footer}>

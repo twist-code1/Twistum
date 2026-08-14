@@ -10,12 +10,13 @@ import { useProfileSelection } from '../hooks/useProfileSelection'
 import styles from './ProfileSelection.module.css'
 
 type ProfileSelectionProps = {
+  initialProfiles?: string[]
   onBack: () => void
   onContinue: (profiles: string[]) => void
 }
 
-function ProfileSelection({ onBack, onContinue }: ProfileSelectionProps) {
-  const { selected, saved, warning, toggleOption, handleNext, handleBack } = useProfileSelection()
+function ProfileSelection({ initialProfiles, onBack, onContinue }: ProfileSelectionProps) {
+  const { selected, saved, warning, toggleOption, handleNext, handleBack } = useProfileSelection(initialProfiles)
 
   return (
     <main className={styles.shell}>

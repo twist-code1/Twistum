@@ -53,6 +53,16 @@ export default function Installation({ payload, onBack, onNext }: Props) {
 
   const installQueue = payload.packages.map((item) => item.name || item.package || 'package');
 
+  const settingsLabels: string[] = [];
+  if (payload.settings.timezone) settingsLabels.push('timezone');
+  if (payload.settings.language) settingsLabels.push('language');
+
+  const componentLabel = payload.packages.length === 1 ? 'component' : 'components'
+  const applyParts = [
+    payload.packages.length > 0 ? `${payload.packages.length} ${componentLabel}` : null,
+    settingsLabels.length > 0 ? `system settings (${settingsLabels.join(', ')})` : null,
+  ].filter((part): part is string => part !== null);
+
   useEffect(() => {
     const loadEstimate = async () => {
       const electronAPI = (window as Window & {
@@ -187,7 +197,9 @@ export default function Installation({ payload, onBack, onNext }: Props) {
         <p className={styles.eyebrow}>TWISTUM</p>
         <h1>Installation</h1>
         <p className={styles.description}>
-          Ready to install {payload.packages.length} components for {payload.profiles.join(', ')}.
+          {applyParts.length > 0
+            ? `Ready to apply ${applyParts.join(' and ')} for ${payload.profiles.join(', ') || 'your system'}.`
+            : 'Nothing selected to install.'}
         </p>
 
         <div className={styles.memoryBlock}>
