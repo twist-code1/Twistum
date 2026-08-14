@@ -324,22 +324,36 @@ function buildAppImageInstallCommand(spec: AppImageSpec): InstallCommand | null 
   ];
 
   if (spec.archive) {
+    // -C makes the extraction target explicit: it works regardless of the
+    // current working directory (and of quirks in sandboxed/rootfs setups
+    // that mis-resolve relative paths during extraction). Then flatten a
+    // single wrapping directory so the binary keeps its bundled resources
+    // (libs, jre) next to it inside the install dir.
     script.push(
       `cd "${spec.installDir}"`,
-      'tar -xzf download',
+      `tar -xzf download -C "${spec.installDir}"`,
       'rm -f download',
-      `BIN=$(find . -type f -name '${spec.binaryName}' | head -n 1)`,
+      'shopt -s dotglob',
+      'D=$(find . -mindepth 1 -maxdepth 1 -type d | head -n 1)',
+      'if [ -n "$D" ] && [ "$(find . -mindepth 1 -maxdepth 1 -type d | wc -l)" = "1" ]; then',
+      '  mv "$D"/* . 2>/dev/null || true',
+      '  rmdir "$D" 2>/dev/null || true',
+      'fi',
+      'shopt -u dotglob',
+      `BIN=$(find . -type f -name '${spec.binaryName}' | head -n 1 | sed 's|^\./||')`,
       '[ -n "$BIN" ] || { echo "Executable not found inside the archive"; exit 1; }',
-      `mv "$BIN" "${execPath}"`,
+      `EXEC="${spec.installDir}/$BIN"`,
     );
   } else {
     script.push(`mv "${spec.installDir}/download" "${execPath}"`);
+    script.push(`EXEC="${execPath}"`);
   }
 
-  script.push(`chmod +x "${execPath}"`);
+  script.push(`chmod +x "$EXEC"`);
   // /usr/share/applications may not exist on minimal systems (containers).
   script.push('mkdir -p /usr/share/applications');
-  script.push(`cat > /usr/share/applications/${spec.packageName}.desktop <<'TWISTUM_DESKTOP_EOF'`);
+  // Unquoted heredoc delimiter so $EXEC expands to the real launcher path.
+  script.push(`cat > /usr/share/applications/${spec.packageName}.desktop <<TWISTUM_DESKTOP_EOF`);
   script.push('[Desktop Entry]', 'Type=Application', `Name=${spec.desktop.name}`);
   if (spec.desktop.comment) {
     script.push(`Comment=${spec.desktop.comment}`);
@@ -347,6 +361,7 @@ function buildAppImageInstallCommand(spec: AppImageSpec): InstallCommand | null 
   if (spec.desktop.icon) {
     script.push(`Icon=${spec.desktop.icon}`);
   }
+  script.push(`Exec=$EXEC`);
   script.push('Terminal=false');
   if (spec.desktop.categories) {
     script.push(`Categories=${spec.desktop.categories}`);
