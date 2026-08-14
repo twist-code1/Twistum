@@ -21,5 +21,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "main.ts", "preload.ts"]
+  "include": ["vite.config.ts", "main.ts", "preload.ts", "src/installer/**/*.ts"]
 }
