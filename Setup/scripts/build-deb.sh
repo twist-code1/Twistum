@@ -42,15 +42,28 @@ exec electron "/usr/share/$PKG"
 EOF
 chmod +x "$OUTDIR/usr/bin/$PKG"
 
-# Auto-start the wizard on first login: the app exits immediately once the
-# setup marker (/var/lib/twistum/setup-complete or the per-user marker) exists,
-# so completed systems never see the window again.
+# Auto-start the wizard on first login of an installed system: the app exits
+# immediately once the setup marker (/var/lib/twistum/setup-complete or the
+# per-user marker) exists, so completed systems never see the window again.
+# The autostart entry goes through a gate script that skips live sessions
+# (Cubic demo ISOs), where the wizard should only be started manually.
+cat > "$OUTDIR/usr/share/$PKG/autostart.sh" <<'EOF'
+#!/bin/sh
+# Skip in live sessions (Cubic ISO demo): the wizard belongs on installed
+# systems, where it runs on the first login of the new user.
+if [ -d /run/casper ] || [ -d /cdrom ]; then
+    exit 0
+fi
+exec /usr/bin/twistumsetup
+EOF
+chmod +x "$OUTDIR/usr/share/$PKG/autostart.sh"
+
 cat > "$OUTDIR/etc/xdg/autostart/twistumsetup.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Twistum Setup
 Comment=Complete the initial system setup
-Exec=/usr/bin/twistumsetup
+Exec=/usr/share/twistumsetup/autostart.sh
 Icon=twistum-logo
 Terminal=false
 X-GNOME-Autostart-enabled=true
