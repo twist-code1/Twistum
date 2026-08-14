@@ -3,6 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 // ---------- Types ----------
 
 export type PackageItem = {
+  id?: string;
   package?: string;
   name?: string;
   source?: string;
@@ -328,6 +329,10 @@ function buildAppImageInstallCommand(spec: AppImageSpec): InstallCommand | null 
   const script = [
     'set -e',
     `mkdir -p "${spec.installDir}"`,
+    // Re-installs must start from a clean dir: a previous extraction leaves a
+    // flattened tree and/or a versioned wrapper directory behind, and the
+    // flattening below only applies when exactly one directory is present.
+    `rm -rf "${spec.installDir}"/* "${spec.installDir}"/.[!.]* 2>/dev/null || true`,
     `echo "Downloading ${spec.desktop.name}..."`,
     `curl -fL --retry 3 -o "${spec.installDir}/download" "${url}"`,
   ];
@@ -422,18 +427,28 @@ const repositorySpecs: Record<string, RepositorySpec> = {
   },
 };
 
-function buildRepositoryInstallCommands(packageNames: string[]): InstallCommand[] | null {
+function buildRepositoryInstallCommands(items: PackageItem[]): InstallCommand[] | null {
   const commands: InstallCommand[] = [];
   // Every repository package must also be installed via apt after its
   // repository (or the distro's own repos) has been configured; otherwise
   // only the repo config would be written and the package silently skipped.
   const toInstall: string[] = [];
 
-  for (const name of packageNames) {
+  for (const item of items) {
+    const packageName = item.package ?? item.name ?? '';
+    if (!packageName) {
+      continue;
+    }
+
+    // The spec keys are the catalog ids (e.g. 'dotnet-sdk'), which are stable
+    // across version bumps, while the apt package name may be versioned
+    // (e.g. 'dotnet-sdk-10.0'). Fall back to the package name for payloads
+    // that only carry the package field.
+    const name = item.id ?? packageName;
     const spec = repositorySpecs[name];
 
     if (!spec) {
-      toInstall.push(name);
+      toInstall.push(packageName);
       continue;
     }
 
@@ -468,7 +483,7 @@ function buildRepositoryInstallCommands(packageNames: string[]): InstallCommand[
       packageCount: 0,
     });
 
-    toInstall.push(name);
+    toInstall.push(packageName);
   }
 
   if (toInstall.length > 0) {
@@ -559,7 +574,7 @@ export function buildInstallCommands(payload?: InstallPayload): InstallCommand[]
 
   const aptPackages: string[] = [];
   const flatpakPackages: string[] = [];
-  const repositoryPackages: string[] = [];
+  const repositoryPackages: PackageItem[] = [];
   const appimagePackages: string[] = [];
   const unsupportedPackages: string[] = [];
 
@@ -576,7 +591,7 @@ export function buildInstallCommands(payload?: InstallPayload): InstallCommand[]
     }
 
     if (source === 'repository') {
-      repositoryPackages.push(packageName);
+      repositoryPackages.push(item);
       continue;
     }
 

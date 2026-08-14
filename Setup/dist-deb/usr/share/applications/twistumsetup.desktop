@@ -1,8 +1,0 @@
-[Desktop Entry]
-Name=Twistum Setup
-Comment=System setup and package installer
-Exec=/usr/bin/twistumsetup
-Icon=twistum-logo
-Terminal=false
-Type=Application
-Categories=System;Settings;

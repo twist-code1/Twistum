@@ -89,10 +89,43 @@ twistum doctor    # diagnostics (placeholder)
 | `TWISTUM_SETUP_FORCE` | Run the wizard even if setup is already complete. |
 | `VITE_DEV_SERVER_URL` | Point Electron at a running Vite dev server. |
 
+## Container e2e testing of the install engine
+
+The install engine lives in `src/installer/engine.ts` as a pure Node module
+(no Electron imports), so the real install flow can be executed end-to-end
+inside an isolated rootfs without touching the host system:
+
+1. Pull a base rootfs (e.g. Ubuntu 24.04) and unpack it to a directory.
+2. Run a small Node driver that imports the compiled engine and calls
+   `buildInstallCommands(payload)` + `runInstallCommands(...)` with the desired
+   packages and settings.
+3. The driver runs the real commands (`apt-get`, `flatpak`, `gpg`, `tar`, …)
+   inside the rootfs via `proot -0 -R <rootfs>` (user-mode root, no kernel
+   namespaces needed).
+
+This is how the catalog sources (apt / repository / flatpak / appimage) and the
+settings steps were verified and how several real bugs were found (repository
+packages never installed, dead GitLab repo, wrong Microsoft repo path for
+Ubuntu, AppImage resources separated from their launcher, headless gpg).
+
+Useful proot notes (learned the hard way):
+
+- Use a proot built with **statx translation** (the stock 5.1.0 binary maps
+  `statx` through to the host, so files that only exist in the rootfs show up
+  as missing). Building 5.4.0 from source with the bundled talloc works.
+- Pass `-0` so `id -u`/`process.getuid()` report root; otherwise the engine
+  picks no admin mode and apt steps never run.
+- proot auto-binds the host `/etc/localtime`; to test the timezone fallback,
+  bind a plain (non-symlink!) file over it: `-b /tmp/x/localtime:/etc/localtime`.
+- User namespaces (bwrap) don't work under proot, so flatpak apps with an
+  `apply_extra` step (e.g. VS Code) fail in the container but install fine on
+  a real kernel.
+
 ## Project structure
 
 ```
-main.ts                    Electron main: install engine, privilege handling, IPC
+main.ts                    Electron main: thin adapter wiring the engine to IPC
+src/installer/engine.ts    install engine: command building + execution (pure Node)
 preload.ts                 contextBridge API exposed as window.electronAPI
 src/sections/              one component per wizard step
 src/data/setupCatalog.ts   package catalog (id, source, apt/flatpak name, profiles)
