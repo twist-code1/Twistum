@@ -11,6 +11,16 @@ node_modules
 dist
 dist-ssr
 
+# Local agent/tool state (kept out of shared excludes)
+.freebuff/
+.agents/
+.codex/
+
+# Local environment overrides
+.env
+.env.*
+!.env.example
+
 # Build artifacts (custom deb packaging)
 dist-deb/
 dist-electron/
