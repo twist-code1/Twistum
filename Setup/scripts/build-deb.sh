@@ -96,7 +96,7 @@ Section: utils
 Priority: optional
 Architecture: amd64
 Depends: bash, electron
-Maintainer: Twistum <noreply@example.com>
+Maintainer: Twistum <a87565843@gmail.com>
 Description: Twistum Setup - installer skeleton package
 EOF
 

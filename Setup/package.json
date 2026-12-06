@@ -4,14 +4,18 @@
   "version": "1.0.0",
   "description": "First-boot setup wizard for Twistum OS: region/language, profiles and package installation",
   "license": "MIT",
-  "author": "Twistum <a87565843@gmail.com>",
+  "author": {
+    "name": "Twistum",
+    "email": "a87565843@gmail.com"
+  },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/twist-code1/twistumsetup.git"
+    "url": "git+https://github.com/twist-code1/Twistum.git",
+    "directory": "Setup"
   },
-  "homepage": "https://github.com/twist-code1/twistumsetup#readme",
+  "homepage": "https://github.com/twist-code1/Twistum/tree/main/Setup#readme",
   "bugs": {
-    "url": "https://github.com/twist-code1/twistumsetup/issues"
+    "url": "https://github.com/twist-code1/Twistum/issues"
   },
   "type": "module",
   "main": "dist/main.js",

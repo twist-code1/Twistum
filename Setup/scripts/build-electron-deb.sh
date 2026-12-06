@@ -61,7 +61,7 @@ Depends: libasound2 | libasound2t64, libatk-bridge2.0-0 | libatk-bridge2.0-0t64,
  libgtk-3-0 | libgtk-3-0t64, libnspr4, libnss3, libpango-1.0-0,
  libx11-6, libxcb1, libxcomposite1, libxdamage1, libxext6, libxfixes3,
  libxkbcommon0, libxrandr2, libxss1, libxtst6, xdg-utils, zlib1g
-Maintainer: Twistum <noreply@example.com>
+Maintainer: Twistum <a87565843@gmail.com>
 Description: Electron - cross-platform desktop runtime (shared system build)
 Provides: electron-runtime
 EOF
