@@ -63,8 +63,6 @@ export default function OnboardingSection() {
         onBack={back}
         onContinue={(profiles) => {
           setSetupPayload((current) => {
-            // Keep previously picked packages when the profile set is unchanged
-            // (e.g. resuming a saved session); otherwise start from a clean slate.
             const sameProfiles =
               current.profiles.length === profiles.length &&
               profiles.every((profile) => current.profiles.includes(profile))

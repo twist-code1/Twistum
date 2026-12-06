@@ -218,7 +218,6 @@ export default function Installation({ payload, onBack, onNext }: Props) {
           <div className={styles.progressLine}>{currentPackage}</div>
         </div>
 
-        {/* Терминал для логов */}
         <div className={styles.terminal}>
           <pre>{logs.join('') || 'Click "Start Installation" to begin...'}</pre>
         </div>

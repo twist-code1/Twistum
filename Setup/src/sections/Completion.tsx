@@ -1,4 +1,5 @@
 import Button from '../components/Button'
+
 import styles from './Completion.module.css'
 
 type CompletionProps = {
